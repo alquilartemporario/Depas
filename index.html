@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Listado de Departamentos</title>
+
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+background:#0f172a;
+color:white;
+margin:0;
+padding:30px;
+}
+
+h1{
+text-align:center;
+font-size:38px;
+margin-bottom:25px;
+}
+
+/* LISTADO */
+
+.lista{
+background:#020617;
+border-radius:12px;
+padding:20px;
+}
+
+.lista-item{
+padding:14px;
+border-bottom:1px solid #1e293b;
+cursor:pointer;
+transition:0.3s;
+}
+
+.lista-item:hover{
+background:#1e293b;
+}
+
+.lista-item.selected{
+background:#16a34a;
+}
+
+/* FOTOS */
+
+.fotos{
+margin-top:15px;
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+}
+
+.fotos img{
+width:150px;
+height:110px;
+object-fit:cover;
+border-radius:8px;
+}
+
+/* WHATSAPP BAR */
+
+.consulta-bar{
+position:fixed;
+bottom:0;
+left:0;
+width:100%;
+background:#020617;
+padding:15px;
+display:flex;
+justify-content:center;
+box-shadow:0 -5px 20px rgba(0,0,0,0.6);
+}
+
+.btn-whatsapp{
+background:#25D366;
+font-size:18px;
+padding:12px 22px;
+border-radius:10px;
+border:none;
+color:white;
+cursor:pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Departamentos Disponibles</h1>
+
+<div class="lista" id="lista"></div>
+
+<div class="consulta-bar">
+<button class="btn-whatsapp" onclick="enviarConsulta()">Enviar consulta por WhatsApp</button>
+</div>
+
+<script>
+
+const csvURL="https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2E7ECUfY-ps4Ok0_1TJxTR1UPoYl-_ZYkGNlvhk9eZWHBslhsWtoCiTaPfCjQJ38kojq9pJBeoGep/pub?output=csv";
+
+let departamentos=[];
+let seleccionados=[];
+
+Papa.parse(csvURL,{
+download:true,
+header:true,
+complete:function(results){
+
+departamentos=results.data.filter(d=>d["Dirección"]);
+
+departamentos.sort((a,b)=>parseFloat(a["Ambientes"]) - parseFloat(b["Ambientes"]));
+
+crearListado();
+
+}
+});
+
+function crearListado(){
+
+const lista=document.getElementById("lista");
+
+lista.innerHTML="";
+
+departamentos.forEach(d=>{
+
+let div=document.createElement("div");
+
+div.className="lista-item";
+
+div.innerHTML=`
+
+<strong>${d["Ambientes"]} amb</strong> — 
+${d["Barrio"]||""} — 
+${d["Dirección"]} — 
+${d["Incluye"]||""}
+
+<div class="fotos"></div>
+
+`;
+
+div.onclick=()=>toggleDepartamento(div,d);
+
+lista.appendChild(div);
+
+});
+
+}
+
+function toggleDepartamento(elemento,d){
+
+let fotosDiv=elemento.querySelector(".fotos");
+
+if(elemento.classList.contains("selected")){
+
+elemento.classList.remove("selected");
+
+fotosDiv.innerHTML="";
+
+seleccionados=seleccionados.filter(s=>s!==d["Dirección"]);
+
+}else{
+
+elemento.classList.add("selected");
+
+seleccionados.push(d["Dirección"]);
+
+let fotosHTML="";
+
+if(d["Fotos"]){
+
+let links=d["Fotos"].split(",");
+
+links.forEach(f=>{
+
+let id=f.match(/[-\w]{25,}/);
+
+if(id){
+
+let url="https://lh3.googleusercontent.com/d/"+id[0];
+
+fotosHTML+=`<img src="${url}">`;
+
+}
+
+});
+
+}
+
+fotosDiv.innerHTML=fotosHTML;
+
+}
+
+}
+
+function enviarConsulta(){
+
+if(seleccionados.length===0){
+
+alert("Selecciona al menos un departamento");
+
+return;
+
+}
+
+let mensaje="Hola! Me interesan estos departamentos:%0A%0A";
+
+seleccionados.forEach(d=>{
+
+mensaje+="• "+d+"%0A";
+
+});
+
+let telefono="549XXXXXXXXXX";
+
+window.open(`https://wa.me/${telefono}?text=${mensaje}`);
+
+}
+
+</script>
+
+</body>
+</html>
